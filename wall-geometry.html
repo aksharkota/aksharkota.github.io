@@ -12,14 +12,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=e830dfb4">
+<link rel="stylesheet" href="css/site.css?v=ffec0a55">
 
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="field copper lead" style="padding-top:0;padding-bottom:0"><header class="top pad "><a class="me" href="index.html">Akshar Kota</a><nav aria-label="Main"><a href="index.html#work">Work</a><a href="publications.html">Papers</a><a href="about.html">About</a><a href="Akshar-Kota-CV.pdf">CV</a></nav></header>
 <main id="main" class="pad"><h1>Finding why milled walls bulge</h1><p class="sum">Milling a wall flat between layers should make it more accurate. Our 3D scans showed that each cut left a bulge just below it.</p><ul class="key"><li><b>≈2.2 mm</b>below each cut, the wall bulges</li><li><b>4</b>walls scanned with 0 to 4 cuts</li></ul></main></div>
-<div class="meta pad"><div><b>My role</b><p>First author. I led this project with Shohom Bose-Bandyopadhyay, Asif Rashid and Shreyes Melkote.</p></div><div><b>Paper</b><p><a href="https://doi.org/10.1016/j.mfglet.2024.09.096">Manufacturing Letters 41 (Suppl.), 772–779 (2024)</a></p></div></div>
+<div class="meta pad"><div><b>My role</b><p>First author. I led this project with Shohom Bose-Bandyopadhyay, Asif Rashid and Shreyes Melkote.</p></div><div><b>Paper</b><p><a href="https://doi.org/10.1016/j.mfglet.2024.09.096">Manufacturing Letters 41 (Suppl.), 772–779 (2024)</a></p></div><div><b>Tools used in this project</b><ul class="tools"><li>KUKA robot</li><li>Robotic milling</li><li>EinScan Pro 3D scanner</li><li>MATLAB</li></ul></div></div>
 <div class="body" style="--c:#8f3415"><section class="part pad"><h2>The problem</h2><div><p>Walls printed with an arc are uneven, so people mill them flat partway through the build. We wanted to know what that does to the layers underneath.</p></div></section><section class="part pad"><h2>What we saw</h2><div><p>We scanned each wall in 3D and developed an algorithm to measure its width everywhere. Add cuts and watch where the wall gets wider.</p><div class="demo boxed copper" data-demo="widen"><svg viewBox="0 0 660 470" role="img" aria-label="Side view of a printed steel wall, drawn from measured widths"><rect width="660" height="470" fill="#6d2509"/><rect y="432" width="660" height="38" fill="#3c1405"/><g class="wall"></g><g class="cuts"></g><text x="20" y="456" fill="#fff">Base plate</text><text x="20" y="34" fill="#fff">Lowest 24 mm</text></svg>
 <div><div class="picks four" role="group" aria-label="Number of cuts"><button type="button" data-k="A1">No cuts</button><button type="button" data-k="A2">1 cut</button><button type="button" data-k="A3">2 cuts</button><button type="button" data-k="A4">4 cuts</button></div>
 <p class="size" aria-live="polite"></p><p class="told"></p><div class="heat" aria-hidden="true"></div><div class="ends"><span>Narrower</span><span>Wider</span></div>
