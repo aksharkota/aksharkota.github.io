@@ -6,7 +6,6 @@ A plain HTML site with no build step. Edit a file, push it, and GitHub Pages pub
 - `steel-aluminum.html`, `groove-engineering.html`, `hybrid-milling.html`, `bead-prediction.html`, `powder-bed-energy.html`: project pages
 - `publications.html`: papers and patent, with BibTeX
 - `about.html`: lab work, teaching, awards and background
-- `bead-calculator.html`: wire-arc bead calculator
 - `js/site.js`: the interactive pieces; each names the paper and figure its numbers come from
 - `Akshar-Kota-CV.pdf`: replace this file, keeping its name, to update the CV
 - `img/papers/`: figures from published papers
