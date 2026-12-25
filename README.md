@@ -43,3 +43,8 @@ Do this only when you are happy with the site at aksharkota.github.io.
 Figures and first pages in `img/papers/` come from open-access papers and are credited beside each figure. Those marked CC BY-NC-ND 4.0 must stay whole and unedited, for non-commercial use. Figures labelled "author manuscript" come from the accepted manuscripts of the two Manufacturing Letters papers. The hero film (`img/hero.mp4`) is a computer-drawn animation made for this site. The font is Hanken Grotesk, under the SIL Open Font License (see `fonts/`).
 
 After editing `css/site.css` or `js/site.js`, change the `?v=` number wherever pages load that file, so returning visitors get the new version.
+
+
+## Logos
+
+Logos in `img/logos/` belong to their organizations and only show where I studied or worked. The pages are generated, so a new logo needs a rebuild to appear.

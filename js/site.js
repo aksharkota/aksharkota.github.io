@@ -285,6 +285,43 @@
   const asks = $$('.asks button');
   asks.forEach((b, i) => b.addEventListener('click', () => { press(asks, b); $$('.answer').forEach((a, n) => { a.hidden = n !== i; }); }));
 
+  // Home page: project picker, the bar that shows where you are, and the card row
+  const picks = $$('.ptabs a');
+  if (picks.length) {
+    const which = $('#which'), bar = $('.here'), links = $$('.here a'), line = $('.here > i'), box = $('.ptabs');
+    let cur = 0;
+    const open = i => {
+      cur = i; picks.forEach((a, n) => { a.setAttribute('aria-selected', n === i); a.tabIndex = n === i ? 0 : -1; $(a.hash).hidden = n !== i; });
+      which.textContent = `${i + 1} of ${picks.length}: ${$('strong', picks[i]).textContent}`;
+      dispatchEvent(new Event('resize'));
+      const s = $(picks[i].hash); if (!still && s.animate) s.animate([{ opacity: .35 }, { opacity: 1 }], 380);
+    };
+    const top = () => scrollTo({ top: (innerWidth < 700 ? $(picks[cur].hash) : box).getBoundingClientRect().top + scrollY - bar.offsetHeight, behavior: still ? 'auto' : 'smooth' });
+    const go = (i, move) => { history.replaceState(null, '', picks[i].hash); open(i); if (move) top(); };
+    box.setAttribute('role', 'tablist'); picks.forEach((a, i) => {
+      a.setAttribute('role', 'tab'); a.setAttribute('aria-controls', a.hash.slice(1)); $(a.hash).setAttribute('role', 'tabpanel');
+      a.addEventListener('click', e => { e.preventDefault(); go(i, box.getBoundingClientRect().top < bar.offsetHeight || innerWidth < 700); });
+      a.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = (i + d + picks.length) % picks.length; go(n); picks[n].focus({ preventScroll: true }); } });
+    });
+    $$('[data-go]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); go(+a.dataset.go, true); }));
+    const from = () => { const i = picks.findIndex(a => a.hash === location.hash); if (i >= 0) { open(i); setTimeout(top, 60); return true; } };
+    addEventListener('hashchange', from); if (!from()) open(0);
+    const spots = links.map(a => $(a.hash)); let was = -1;
+    const spy = () => {
+      const y = innerHeight * .4; let n = -1; spots.forEach((s, i) => { if (s.getBoundingClientRect().top < y) n = i; });
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) n = spots.length - 1;
+      line.style.transform = `scaleX(${Math.min(1, scrollY / (document.documentElement.scrollHeight - innerHeight))})`;
+      if (n === was) return; was = n;
+      links.forEach((a, i) => i === n ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+      const a = links[Math.max(0, n)], r = $('.here > div'); r.scrollTo({ left: a.offsetLeft - 20, behavior: still ? 'auto' : 'smooth' });
+    };
+    addEventListener('scroll', spy, { passive: true }); addEventListener('resize', spy); spy();
+    const row = $('.cards'), arr = $$('.arrows button');
+    arr.forEach((b, i) => b.addEventListener('click', () => row.scrollBy({ left: (i ? 1 : -1) * ($('li', row).offsetWidth + 16) * (innerWidth > 1000 ? 2 : 1), behavior: still ? 'auto' : 'smooth' })));
+    const ends = () => { arr[0].disabled = row.scrollLeft < 8; arr[1].disabled = row.scrollLeft + row.clientWidth > row.scrollWidth - 8; };
+    row.addEventListener('scroll', ends, { passive: true }); addEventListener('resize', ends); ends();
+  }
+
   // Papers: filter and copy citation
   const filters = $$('.filter button');
   filters.forEach(b => b.addEventListener('click', () => {
