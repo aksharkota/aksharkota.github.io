@@ -164,3 +164,8 @@ dialog{border:0;padding:0;width:min(96vw,1500px);max-height:94vh;background:#fff
 @media(min-width:901px){.ptabs>div>div{min-height:128px}}
 .cards .ib{color:inherit}
 @media(hover:none){.ptabs a:hover strong{text-decoration:none}.ptabs [aria-selected=true] strong{text-decoration:underline;text-decoration-thickness:3px}}
+/* wide logo tiles */
+.tl .ib.logo{width:136px;height:68px;padding:6px 8px}.tl summary{grid-template-columns:136px minmax(0,1fr) 48%}.yrs{margin-left:52%}.more{padding-left:154px}
+.cards .ib.logo{width:196px;height:92px;padding:10px 14px}
+@media(max-width:600px){.tl .ib.logo{width:96px;height:54px;padding:4px 6px}.tl summary{grid-template-columns:96px minmax(0,1fr)}.yrs{margin-left:0}.more{padding-left:0}}
+.ib.logo{grid-template:minmax(0,1fr)/minmax(0,1fr)}.ib.logo img{min-height:0;min-width:0}
