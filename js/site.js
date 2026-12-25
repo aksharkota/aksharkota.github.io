@@ -39,7 +39,7 @@
       ghost.setAttribute('d', path(W[m === 'low' ? 'hybrid' : 'low'].w));
       tween(root, now, W[m].w, paint); level();
       $('.v1', root).textContent = W[m].load.toFixed(1) + ' N'; $('.b1', root).style.setProperty('--v', W[m].load / 6.155);
-      $('.v2', root).textContent = W[m].gap.toFixed(1) + ' µm'; $('.b2', root).style.setProperty('--v', W[m].gap / 1.536);
+      $('.v2', root).textContent = W[m].gap.toFixed(1) + ' µm (' + (W[m].gap / 1000).toFixed(2) + ' mm)'; $('.b2', root).style.setProperty('--v', W[m].gap / 1.536);
     };
     btns.forEach(b => b.addEventListener('click', () => pick(b.dataset.mode)));
     range.addEventListener('input', level);
@@ -106,7 +106,7 @@
      Read from Fig. 7, Kota et al. 2024 (wall geometry). */
   $$('[data-demo=widen]').forEach(root => {
     const W = {
-      A1: { c: [], w: [9.68,9.66,9.59,9.59,9.66,9.82,9.97,10.07,10.11,10.05,9.94,9.89,9.92,9.99,10.06,10.1,10.1,10.07,10,9.95,9.93,9.96,10.02,10.07,10.07,10.04,9.99,9.98,10.02,10.1,10.2,10.22,10.21,10.18,10.13,10.1,10.08,10.1,10.14,10.16,10.14,10.09,10.04,9.99,9.97,9.97,9.98,10,10.01,9.99,9.97,9.97,9.97,9.96,9.97,9.96,9.94,9.91,9.85,9.8], s: 'Never more than 10.2 mm wide', t: 'With no milling, the wall stays fairly even from bottom to top.' },
+      A1: { c: [], w: [9.68,9.66,9.59,9.59,9.66,9.82,9.97,10.07,10.11,10.05,9.94,9.89,9.92,9.99,10.06,10.1,10.1,10.07,10,9.95,9.93,9.96,10.02,10.07,10.07,10.04,9.99,9.98,10.02,10.1,10.2,10.22,10.21,10.18,10.13,10.1,10.08,10.1,10.14,10.16,10.14,10.09,10.04,9.99,9.97,9.97,9.98,10,10.01,9.99,9.97,9.97,9.97,9.96,9.97,9.96,9.94,9.91,9.85,9.8], s: 'Never more than 10.2 mm wide', t: 'With no milling, the wall stays fairly even above its base.' },
       A2: { c: [13.9], w: [9.36,9.39,9.39,9.4,9.45,9.61,9.78,9.86,9.91,9.9,9.81,9.68,9.67,9.79,9.95,10.03,10.01,9.95,9.88,9.81,9.82,9.89,10.02,10.1,10.06,10,10.1,10.32,10.51,10.59,10.54,10.45,10.28,10.12,10.03,10.05,10.07,10.04,10,9.97,9.85,9.82,9.85,9.91,9.97,9.96,9.92,9.87,9.74,9.7,9.72,9.79,9.87,9.9,9.9,9.88,9.87,9.85,9.79,9.74], s: 'Bulges to 10.6 mm', t: 'One cut, one bulge. Its peak sits 2.2 mm below the cut.' },
       A3: { c: [9.5, 19.9], w: [9.38,9.4,9.45,9.49,9.5,9.51,9.55,9.67,9.83,9.98,10.07,10.08,10.1,10.11,10.09,10.12,10.19,10.34,10.47,10.53,10.48,10.38,10.27,10.19,10.16,10.13,10.15,10.18,10.18,10.14,10.11,10.09,10.07,10.06,10.1,10.16,10.16,10.1,10.02,9.99,9.98,9.99,10.05,10.19,10.26,10.29,10.22,10.11,9.97,9.9,9.88,9.88,9.94,10.03,10.05,10.07,10.09,10.07,10.05,10.08], s: 'Bulges to 10.5 mm', t: 'Two cuts, two bulges. They peak 2.1 and 2.2 mm below the cuts.' },
       A4: { c: [5.35, 10.15, 15.65, 20.85], w: [9.28,9.37,9.56,9.73,9.92,10.13,10.27,10.35,10.38,10.36,10.29,10.23,10.2,10.23,10.25,10.31,10.4,10.5,10.59,10.63,10.61,10.53,10.39,10.19,10.05,10.08,10.11,10.14,10.16,10.2,10.27,10.38,10.49,10.53,10.51,10.44,10.32,10.23,10.2,10.23,10.27,10.27,10.28,10.3,10.36,10.46,10.49,10.5,10.45,10.35,10.24,10.15,10.15,10.17,10.19,10.17,10.15,10.13,10.07,9.96], s: 'Bulges to 10.6 mm', t: 'Four cuts, four bulges, each 2.1 to 2.3 mm below a cut. A pattern this steady needs a cause.' }
@@ -139,7 +139,7 @@
   $$('[data-demo=stress]').forEach(root => {
     const T = {
       plain: { e: [-700, -400], x: [[-417, 6], [-608, 9], [-643, 12], [-533, 15], [-548, 18], [-509, 21], [-471, 24], [-491, 27]], m: [[8.7, 6.1], [-14.6, 9.2], [-20, 11.9], [-12, 15], [5, 18.5], [38, 24.4], [11.5, 27.2]], c: [], s: 'The shapes roughly agree', t: 'For the wall that was only printed, my simulation follows the same overall trend as the real stress.' },
-      milled: { e: [-900, -180], x: [[-361, 3], [-652, 6], [-314, 9], [-800, 12], [-734, 15], [-698, 18], [-586, 21], [-720, 24], [-242, 27]], m: [[24.4, 2.6], [43, 3.5], [19, 6.1], [-6.5, 8.8], [-23, 11.9], [-25, 14.9], [19, 17.6], [17, 21], [37, 24.3], [5.5, 27.2]], c: [10.6, 21], s: 'The shapes don’t agree', t: 'For the wall that was milled twice, the real stress jumps around and my simulation misses it. It removed the metal but ignored the cutting.' }
+      milled: { e: [-900, -180], x: [[-361, 3], [-652, 6], [-314, 9], [-800, 12], [-734, 15], [-698, 18], [-586, 21], [-720, 24], [-242, 27]], m: [[24.4, 2.6], [43, 3.5], [19, 6.1], [-6.5, 8.8], [-23, 11.9], [-25, 14.9], [19, 17.6], [19.6, 20.8], [37, 24.3], [5.5, 27.2]], c: [10.6, 21], s: 'The shapes don’t agree', t: 'For the wall that was milled twice, the real stress jumps around and my simulation misses it. It removed the metal but ignored the cutting.' }
     };
     const L = 70, R = 630, Y = h => 420 - h * 12, btns = $$('button[data-s]', root), dots = $('.dots', root);
     const X = (v, a, b) => L + (v - a) / (b - a) * (R - L), path = p => 'M' + p.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L');
