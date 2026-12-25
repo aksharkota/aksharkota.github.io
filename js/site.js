@@ -168,17 +168,67 @@
     });
   });
 
-  /* Demo 8. Steps described in Rashid et al. 2024 (grain structure). Hardness from its Fig. 13. */
+  /* Demo 8. Two walls built side by side. The order of events follows Rashid et al. 2024 (grain structure);
+     the grains are sketched. Hardness from its Fig. 13. */
   $$('[data-demo=grains]').forEach(root => {
-    const btns = $$('button[data-t]', root), cap = $$('figcaption span', root), bars = $('.bars', root);
-    const S = [['Long grains form', 'As the bead cools, grains grow tall in the direction the heat leaves. Both walls start the same.', 'Long grains', 'Long grains'],
-      ['The cutter breaks them up', 'A slightly blunt cutting edge squeezes the surface hard and breaks up the hardest parts of the metal. The other wall isn’t touched.', 'No change', 'Broken up'],
-      ['New layers reheat both walls', 'Heat turns the grains small and even. The milled wall ends up finer, and 7% harder.', 'Even grains', 'Finer, even grains']];
-    const pick = i => {
-      press(btns, btns[i]); root.dataset.step = i; $('.size', root).textContent = S[i][0]; $('.told', root).textContent = S[i][1];
-      cap[0].textContent = S[i][2]; cap[1].textContent = S[i][3]; bars.hidden = i < 2;
+    const raw = JSON.parse($('script', root).textContent), tone = ['#dfe3e8', '#c6ccd5', '#aab3bf', '#eef0f3'];
+    const say = $('.say', root), go = $('.go', root), bar = $('input', root), hv = $$('.hv', root), N = 4, LW = 300, LH = 60, CUT = 12, MX = 20, BASE = 292;
+    const walls = $$('canvas', root).map(c => ({ c, g: c.getContext('2d'), mil: c.dataset.w === 'mil' })), tex = {};
+    const paths = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, v.map(d => new Path2D(d))]));
+    let dpr = 0;
+    const size = () => {
+      const s = Math.min(3, (walls[0].c.clientWidth || 340) * (devicePixelRatio || 1) / 340); if (Math.abs(s - dpr) < .02) return; dpr = s;
+      walls.forEach(w => { w.c.width = 340 * s; w.c.height = 320 * s; });
+      for (const k in paths) { const o = document.createElement('canvas'), z = 2.4; o.width = LW * s * z; o.height = LH * s * z; const g = o.getContext('2d'); g.scale(s * z, s * z); g.lineWidth = k === 'fine' ? .5 : .8; g.strokeStyle = '#3f4a57'; paths[k].forEach((p, i) => { g.fillStyle = tone[i]; g.fill(p); g.stroke(p); }); tex[k] = o; }
     };
-    btns.forEach((b, i) => b.addEventListener('click', () => pick(i))); pick(0);
+    // Timeline: print a layer (1), mill it (.8), print the next, and so on; then a pause to compare
+    const T = []; let end = 0;
+    for (let i = 0; i < N; i++) { T.push({ k: 'print', i, a: end, b: end += 1 }); if (i < N - 1) T.push({ k: 'mill', i, a: end, b: end += .85 }); }
+    const built = end; end += .5;
+    const at = (k, i, t) => { const s = T.find(s => s.k === k && s.i === i); return s ? Math.max(0, Math.min(1, (t - s.a) / (s.b - s.a))) : 0; };
+    const words = s => !s ? 'Both walls now have small, even grains inside. The milled wall’s are finer, and it’s 7% harder.'
+      : s.k === 'print' ? s.i === 0 ? 'The torch prints the first layer. As it cools, long grains grow upward.' : s.i === 1 ? 'The next layer reheats the metal below. Its long grains turn into small, even ones.' : s.i === 2 ? 'In the milled wall, the broken grains are reheated too. They end up even smaller.' : 'The last layer keeps its long grains, because nothing reheats it.'
+      : s.i === 0 ? 'Now a cutter shaves one wall flat. The pressure breaks its long grains up. The other wall waits.' : 'The cutter breaks up the new layer too.';
+    const draw = t => {
+      size(); const now = T.find(s => t < s.b), P = i => at('print', i, t);
+      walls.forEach(({ g, mil }) => {
+        g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, 340, 320);
+        g.fillStyle = '#1d242c'; g.fillRect(0, BASE, 340, 28);
+        const run = p => p * (LW + 90) - 20;                      // torch travels a little past the end
+        let y = BASE;
+        for (let i = 0; i < N; i++) {
+          const p = P(i); if (!p) break;
+          const m = mil && i < N - 1 ? at('mill', i, t) : 0, edge = Math.min(LW, Math.max(0, run(p))), q = i < N - 1 ? Math.min(LW, Math.max(0, run(P(i + 1)))) : 0, q2 = i < N - 2 ? Math.min(LW, Math.max(0, run(P(i + 2)))) : 0;
+          const put = (k, x0, x1, top) => { if (x1 <= x0) return; g.save(); g.beginPath(); g.rect(MX + x0, y - LH + top, x1 - x0, LH - top); g.clip(); g.beginPath(); g.roundRect(MX, y - LH + top, LW, LH - top, top ? [0, 0, 9, 9] : [14, 14, 9, 9]); g.clip(); if (i % 2) { g.translate(MX * 2 + LW, 0); g.scale(-1, 1); } g.drawImage(tex[k], MX, y - LH, LW, LH); g.restore(); };
+          const cutX = m * (LW + 60) - 30, cx = Math.min(LW, Math.max(0, cutX));
+          if (!mil) { put('col', q, edge, 0); put('big', 0, q, 0); }
+          else { put('col', cx, edge, 0); put('mix', q2, cx, CUT); put('fine', 0, i < N - 2 ? q2 : 0, CUT); if (i === N - 2 && q) put('fine', 0, q, CUT); }
+          // heat behind the torch, in the new layer and the one below
+          if (p < 1) {
+            const x = MX + run(p), h = g.createLinearGradient(x - 150, 0, x, 0); h.addColorStop(0, 'rgba(255,120,30,0)'); h.addColorStop(1, 'rgba(255,150,50,.95)');
+            g.save(); g.beginPath(); g.roundRect(MX, y - LH, Math.max(1, edge), LH, 12); g.clip(); g.fillStyle = h; g.fillRect(MX, y - LH, LW, LH); g.restore();
+            if (i) { const d = g.createRadialGradient(x - 24, y, 4, x - 24, y, 74); d.addColorStop(0, 'rgba(255,130,40,.8)'); d.addColorStop(1, 'rgba(255,130,40,0)'); g.save(); g.beginPath(); g.rect(MX, y, LW, mil ? LH - CUT : LH); g.clip(); g.fillStyle = d; g.fillRect(MX, y, LW, 74); g.restore(); }
+            if (x < 345) { g.fillStyle = '#c98a4b'; g.beginPath(); g.moveTo(x - 9, y - LH - 34); g.lineTo(x + 9, y - LH - 34); g.lineTo(x + 5, y - LH - 14); g.lineTo(x - 5, y - LH - 14); g.fill(); g.fillStyle = '#8d97a3'; g.fillRect(x - 11, y - LH - 70, 22, 36); const f = g.createRadialGradient(x, y - LH - 2, 1, x, y - LH - 2, 26); f.addColorStop(0, '#fff'); f.addColorStop(.3, 'rgba(255,225,150,.9)'); f.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = f; g.fillRect(x - 28, y - LH - 30, 56, 56); }
+          }
+          if (m && m < 1) { const x = MX + cutX; g.fillStyle = '#edb93f'; g.fillRect(x - 24, y - LH - 26, 48, CUT + 26); g.fillStyle = '#17121c'; for (let k = 0; k < 4; k++) g.fillRect(x - 24 + ((k * 13 + t * 260) % 52), y - LH + CUT - 13, 3, 13); g.fillStyle = '#8d97a3'; g.fillRect(x - 9, y - LH - 66, 18, 40); }
+          y -= mil && i < N - 1 && m === 1 ? LH - CUT : LH;
+        }
+        if (t >= built) {                                          // magnify the finished inside
+          const k = Math.min(1, (t - built) / .4), r = 58 * (1 - (1 - k) ** 3), x = 170, yy = 206; g.save(); g.beginPath(); g.arc(x, yy, r, 0, 7); g.clip(); g.drawImage(tex[mil ? 'fine' : 'big'], x - 360, yy - 72, LW * 2.4, LH * 2.4); g.restore(); g.lineWidth = 5; g.strokeStyle = '#edb93f'; g.beginPath(); g.arc(x, yy, r, 0, 7); g.stroke();
+        }
+      });
+      const w = words(now); if (say.textContent !== w) say.textContent = w;
+      hv.forEach(h => h.classList.toggle('on', t >= built)); bar.value = t / end * 1000;
+    };
+    let t = end, id = 0, last = 0;
+    const label = () => { go.textContent = id ? 'Pause' : t >= end ? 'Play again' : 'Play'; };
+    const stop = () => { cancelAnimationFrame(id); id = 0; label(); };
+    const step = n => { t = Math.min(end, t + Math.min(60, n - last) / 2300); last = n; draw(t); if (t >= end) return stop(); id = requestAnimationFrame(step); };
+    const start = () => { if (t >= end) t = 0; last = performance.now(); id = requestAnimationFrame(step); label(); };
+    go.addEventListener('click', () => id ? stop() : start());
+    bar.addEventListener('input', () => { if (id) stop(); t = bar.value / 1000 * end; draw(t); label(); });
+    addEventListener('resize', () => draw(t)); draw(t); label();
+    if (!still && 'IntersectionObserver' in window) { const o = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { o.disconnect(); if (!id) start(); } }, { threshold: .6 }); o.observe($('.pans', root)); }
   });
 
   /* Demo 9. 44 of 49 and 27 of 33 give the 89.79% and 81.81% in Appidi et al. 2023. */
@@ -214,6 +264,26 @@
     zooms.forEach(z => z.addEventListener('click', () => { const i = $('img', z); big.src = i.src; big.alt = i.alt; box.showModal(); }));
     box.addEventListener('click', e => { if (e.target !== big) box.close(); });
   }
+
+  // About page: tabs, award filter and tool finder
+  const tabs = $$('.tabs a');
+  if (tabs.length) {
+    const show = (h, move) => {
+      const on = tabs.find(a => a.hash === h) || tabs[0];
+      tabs.forEach(a => { a.setAttribute('aria-selected', a === on); a.tabIndex = a === on ? 0 : -1; $(a.hash).hidden = a !== on; });
+      if (move) $('.tabs').scrollIntoView({ block: 'start' });
+    };
+    $('.tabs').setAttribute('role', 'tablist'); tabs.forEach(a => { a.setAttribute('role', 'tab'); a.setAttribute('aria-controls', a.hash.slice(1)); $(a.hash).setAttribute('role', 'tabpanel'); });
+    tabs.forEach((a, i) => {
+      a.addEventListener('click', e => { e.preventDefault(); history.replaceState(null, '', a.hash); show(a.hash, true); });
+      a.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; n.focus({ preventScroll: true }); n.click(); } });
+    });
+    addEventListener('hashchange', () => show(location.hash, true)); show(location.hash, false);
+  }
+  const kinds = $$('.kinds button');
+  kinds.forEach(b => b.addEventListener('click', () => { press(kinds, b); $$('.awards li').forEach(l => { l.classList.toggle('dim', b.dataset.k !== 'all' && l.dataset.k !== b.dataset.k); }); }));
+  const asks = $$('.asks button');
+  asks.forEach((b, i) => b.addEventListener('click', () => { press(asks, b); $$('.answer').forEach((a, n) => { a.hidden = n !== i; }); }));
 
   // Papers: filter and copy citation
   const filters = $$('.filter button');
