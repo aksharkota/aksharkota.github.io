@@ -245,6 +245,136 @@
     });
   });
 
+  /* Pull test. Shapes read from Fig. 18 and values from Table 3 (specimen 1 of each setting), Kota et al. 2026. */
+  $$('[data-demo=pull]').forEach(root => {
+    const A = { p: [[0,0],[5,13],[10,22],[15,46],[20,77],[25,99],[30,115],[35,135],[40,157],[45,176],[50,196],[55,221],[60,239],[65,264],[70,285],[75,303]], end: 74.96, load: '332.5 N' };
+    const B = { p: [[0,0],[5,12],[10,13],[15,33],[20,59],[25,76],[30,97],[35,116],[40,137],[45,157],[50,177],[55,194],[60,220],[65,238],[70,255],[75,275],[80,305],[85,342],[90,361],[95,395],[100,431],[105,465],[110,496],[115,525],[120,556],[125,595],[130,623],[135,651],[140,670],[145,654],[150,626],[155,616],[160,617],[165,618],[170,632],[175,641],[180,647],[182.3,640]], end: 182.27, load: '695.1 N' };
+    const bar = $('input', root), go = $('.go', root), size = $('.size', root), told = $('.told', root); let id = 0;
+    const line = (s, d) => 'M' + s.p.filter(q => q[0] <= d).map(q => `${(30 + q[0] * 2.2).toFixed(1)} ${(262 - q[1] * .35).toFixed(1)}`).join('L') + (d >= s.end ? 'V262' : '');
+    const put = (k, s, d) => { const g = $('.' + k, root), off = d >= s.end; $('.up', g).style.transform = `translateY(${-(Math.min(d, s.end) * .11 + (off ? 26 : 0))}px)`; $('.gone', g).textContent = off ? `Broke. Peak ${s.load}` : ''; };
+    const draw = () => {
+      const d = +bar.value; $('.l1', root).setAttribute('d', line(A, d)); $('.l2', root).setAttribute('d', line(B, d)); put('low', A, d); put('hot', B, d);
+      size.textContent = d ? `Stretched ${d} µm` : 'Nothing is pulling yet';
+      told.textContent = d >= B.end ? 'The hot first layer held 2.1 times the load of the other in this pair. Across both pairs, the average was 2.64 times.' : d >= A.end ? 'The low-heat sample has let go. Its aluminum was only bonded across a narrow strip. The other one is still holding.' : 'Both samples are steel below and aluminum above. The yellow line is the joint.';
+    };
+    const stop = () => { cancelAnimationFrame(id); id = 0; go.textContent = +bar.value >= 195 ? 'Pull again' : 'Pull for me'; };
+    bar.addEventListener('input', () => { stop(); draw(); });
+    go.addEventListener('click', () => {
+      if (id) return stop(); if (still) { bar.value = 195; draw(); return stop(); }
+      let v = +bar.value >= 195 ? 0 : +bar.value, last = performance.now(); go.textContent = 'Pause';
+      const step = n => { v = Math.min(195, v + Math.min(60, n - last) / 34); last = n; bar.value = v; draw(); if (v >= 195) return stop(); id = requestAnimationFrame(step); }; id = requestAnimationFrame(step);
+    });
+    draw();
+  });
+
+  /* Follow one part. A small orthographic drawing on canvas; scrolling sets the time t, from 0 to 4. */
+  $$('.story').forEach(root => {
+    const c = $('canvas', root), g = c.getContext('2d'), chs = $$('.ch', root), btns = $$('.steps button', root), pin = $('.pin', root), nav = $('.here');
+    const fixed = still || innerHeight < 560; if (fixed) root.classList.add('fixed');
+    const L = 8, SH = .72, AH = .68, NS = 3, NA = 3, ZS = NS * SH, ZT = ZS + NA * AH, STEEL = [164, 176, 192], ALU = [232, 229, 240], BASE = [112, 106, 126], GOLD = '#edb93f';
+    const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => cl((t - a) / (b - a)), ez = k => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k;
+    let W = 0, H = 0, dpr = 1, S = 1, OX = 0, OY = 0, ca = 1, sa = 0, cb = 1, sb = 0;
+    const P = (x, y, z) => [OX + (x * ca + y * sa) * S, OY - (z * cb + (y * ca - x * sa) * sb) * S];
+    const poly = (pts, fill, line, lw = 1) => { g.beginPath(); pts.forEach((p, i) => { const q = P(...p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line; g.lineWidth = lw; g.stroke(); } };
+    const rgb = (a, k) => `rgb(${a.map(v => Math.round(cl(v * k, 0, 255)))})`;
+    // half width of the wall at height z: bumpy or milled steel, then aluminum that starts at the joint
+    const half = (z, milled, joint) => z < ZS - 1e-6 ? (milled ? .92 : .86 + .2 * Math.sin(Math.PI * ((z / SH) % 1)))
+      : mix(joint, 1, Math.sqrt(cl((z - ZS) / 1.15))) + (z > ZS + AH ? .05 * Math.sin(Math.PI * (((z - ZS) / AH) % 1)) : 0);
+    const heatOf = k => k < .5 ? `rgba(${Math.round(mix(150, 238, k * 2))},${Math.round(mix(40, 96, k * 2))},40,${k * 1.5})` : `rgba(255,${Math.round(mix(110, 236, k * 2 - 1))},${Math.round(mix(40, 170, k * 2 - 1))},.95)`;
+    // one slab of wall between x0 and x1, z0 and z1
+    const slab = (x0, x1, z0, z1, col, o) => {
+      if (x1 - x0 < .01) return; const n = 7, zs = [...Array(n + 1)].map((_, i) => mix(z0, z1, i / n)), top = z1 - 1e-4, hw = z => half(cl(z, z0 + 1e-5, top), o.milled, o.joint), lift = o.lift || 0;
+      poly([[x0, -hw(z1), z1 + lift], [x1, -hw(z1), z1 + lift], [x1, hw(z1), z1 + lift], [x0, hw(z1), z1 + lift]], rgb(col, 1.08));
+      for (let i = 0; i < n; i++) { const a = hw(zs[i]), b = hw(zs[i + 1]), k = .74 + cl((a - b) * 2.2, -.24, .24); poly([[x0, -a, zs[i] + lift], [x1, -a, zs[i] + lift], [x1, -b, zs[i + 1] + lift], [x0, -b, zs[i + 1] + lift]], rgb(col, k), rgb(col, k), .8); }
+      if (!o.milled || col === ALU) { g.strokeStyle = 'rgba(30,20,45,.13)'; g.lineWidth = 1; for (let x = Math.ceil(x0 / .22) * .22; x < x1; x += .22) { g.beginPath(); zs.forEach((z, i) => { const q = P(Math.min(x1, x + .1 * Math.sin(Math.PI * i / n)), -hw(z), z + lift); i ? g.lineTo(...q) : g.moveTo(...q); }); g.stroke(); } }
+      const cap = [...zs.map(z => [x1, -hw(z), z + lift]), ...zs.slice().reverse().map(z => [x1, hw(z), z + lift])]; poly(cap, rgb(col, .93), 'rgba(30,20,45,.35)');
+      if (o.hot) { // heat fades back from the torch
+        for (let i = 0; i < 22; i++) { const b = x1 - i * .16, a = Math.max(x0, b - .165); if (b <= x0) break; g.fillStyle = heatOf(1 - i / 22); for (let j = 0; j < n; j++) { const p = hw(zs[j]), q = hw(zs[j + 1]); poly([[a, -p, zs[j]], [b, -p, zs[j]], [b, -q, zs[j + 1]], [a, -q, zs[j + 1]]], g.fillStyle); } poly([[a, -hw(z1), z1], [b, -hw(z1), z1], [b, hw(z1), z1], [a, hw(z1), z1]], g.fillStyle); }
+        poly(cap, 'rgba(255,214,120,.95)');
+      }
+    };
+    const GW = .62, GD = .62, BW = 2.7, BZ = -1.35;
+    const base = (x0, x1, cut, fill, part = 1) => { // plate, groove cut from x0 to cut, filled to fill
+      const bw = BW * part;
+      poly([[x0, -bw, 0], [x1, -bw, 0], [x1, bw, 0], [x0, bw, 0]], rgb(BASE, 1.12));
+      const e = Math.min(cut, x1); if (e > x0) { poly([[x0, -GW, 0], [e, -GW, 0], [e, GW, 0], [x0, GW, 0]], rgb(BASE, .42)); g.save(); g.beginPath(); [[x0, -GW, 0], [e, -GW, 0], [e, GW, 0], [x0, GW, 0]].forEach((p, i) => { const q = P(...p); i ? g.lineTo(...q) : g.moveTo(...q); }); g.clip(); poly([[x0, GW, -GD], [e, GW, -GD], [e, GW, 0], [x0, GW, 0]], rgb(BASE, .72)); poly([[x0, -GW, -GD], [e, -GW, -GD], [e, GW, -GD], [x0, GW, -GD]], rgb(BASE, .56)); g.restore(); }
+      const f = Math.min(fill, x1); if (f > x0) poly([[x0, -GW, 0], [f, -GW, 0], [f, GW, 0], [x0, GW, 0]], rgb(STEEL, 1.08));
+      poly([[x0, -bw, BZ], [x1, -bw, BZ], [x1, -bw, 0], [x0, -bw, 0]], rgb(BASE, .74));
+      poly(cut >= x1 ? [[x1, -bw, BZ], [x1, bw, BZ], [x1, bw, 0], [x1, GW, 0], [x1, GW, -GD], [x1, -GW, -GD], [x1, -GW, 0], [x1, -bw, 0]] : [[x1, -bw, BZ], [x1, bw, BZ], [x1, bw, 0], [x1, -bw, 0]], rgb(BASE, .93), 'rgba(20,12,30,.4)');
+      if (fill >= x1) poly([[x1, -GW, -GD], [x1, GW, -GD], [x1, GW, 0], [x1, -GW, 0]], rgb(STEEL, .93));
+    };
+    const wall = (x0, x1, o) => { for (let i = 0; i < NS; i++) slab(x0, x1, i * SH, (i + 1) * SH, STEEL, o); for (let i = 0; i < NA; i++) slab(x0, x1, ZS + i * AH, ZS + (i + 1) * AH, ALU, { ...o, lift: o.up || 0 }); };
+    const wire = (k, col) => { // the design, drawn as lines
+      const box = (x0, x1, w, z0, z1) => [[[x0, -w, z0], [x1, -w, z0]], [[x1, -w, z0], [x1, w, z0]], [[x1, w, z0], [x1, w, z1]], [[x1, -w, z0], [x1, -w, z1]], [[x0, -w, z0], [x0, -w, z1]], [[x0, -w, z1], [x1, -w, z1]], [[x1, -w, z1], [x1, w, z1]], [[x1, w, z1], [x0, w, z1]], [[x0, w, z1], [x0, -w, z1]]];
+      const all = [...box(0, L, BW, BZ, 0), ...box(0, L, .92, 0, ZS), ...box(0, L, .92, ZS, ZT)]; g.strokeStyle = col; g.lineWidth = 2; g.lineCap = 'round';
+      all.forEach((l, i) => { const e = seg(k, i / all.length * .6, i / all.length * .6 + .4); if (!e) return; const a = P(...l[0]), b = P(...l[1]); g.beginPath(); g.moveTo(...a); g.lineTo(mix(a[0], b[0], e), mix(a[1], b[1], e)); g.stroke(); });
+    };
+    const glow = (q, r) => { g.save(); g.globalCompositeOperation = 'lighter'; const f = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], r); f.addColorStop(0, 'rgba(255,250,235,1)'); f.addColorStop(.12, 'rgba(255,226,160,.9)'); f.addColorStop(.4, 'rgba(255,140,50,.28)'); f.addColorStop(1, 'rgba(120,60,200,0)'); g.fillStyle = f; g.fillRect(q[0] - r, q[1] - r, 2 * r, 2 * r); g.restore(); };
+    const torch = (x, z) => { const q = P(x, 0, z), u = S; glow(q, u * 2.5); const y = q[1] - u * .42, m = g.createLinearGradient(q[0] - u * .36, 0, q[0] + u * .36, 0); m.addColorStop(0, '#6e3a22'); m.addColorStop(.4, '#dd9a6c'); m.addColorStop(1, '#5d2f1c'); g.fillStyle = m; g.beginPath(); g.moveTo(q[0] - u * .2, y); g.lineTo(q[0] + u * .2, y); g.lineTo(q[0] + u * .34, y - u); g.lineTo(q[0] - u * .34, y - u); g.fill(); const b = g.createLinearGradient(q[0] - u * .4, 0, q[0] + u * .4, 0); b.addColorStop(0, '#1d1826'); b.addColorStop(.35, '#5a5268'); b.addColorStop(1, '#171220'); g.fillStyle = b; g.fillRect(q[0] - u * .4, y - u * 3.4, u * .8, u * 2.45); g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, u * .06); g.beginPath(); g.moveTo(q[0], y); g.lineTo(q[0], q[1]); g.stroke(); };
+    const cutter = (x, y, z, r, t, len = 1.5) => { const q = P(x, y, z), u = S * r, h = S * len, m = g.createLinearGradient(q[0] - u, 0, q[0] + u, 0); m.addColorStop(0, '#8a6414'); m.addColorStop(.4, '#ffd978'); m.addColorStop(1, '#8a6414'); g.fillStyle = m; g.fillRect(q[0] - u, q[1] - h, 2 * u, h); g.beginPath(); g.ellipse(q[0], q[1], u, u * sb, 0, 0, 7); g.fill(); g.save(); g.beginPath(); g.rect(q[0] - u, q[1] - h, 2 * u, h); g.clip(); g.strokeStyle = 'rgba(50,30,0,.55)'; g.lineWidth = Math.max(2, u * .22); for (let i = -1; i < 7; i++) { const o = (i + (t * 40) % 1) * h / 4; g.beginPath(); g.moveTo(q[0] - u, q[1] - h + o); g.lineTo(q[0] + u, q[1] - h + o - u * 1.3); g.stroke(); } g.restore(); g.fillStyle = '#3b3547'; g.fillRect(q[0] - u * 1.35, q[1] - h - S * 1.7, u * 2.7, S * 1.75); g.fillStyle = GOLD; for (let i = 0; i < 9; i++) { const k = (t * 9 + i / 9) % 1, a = i * 2.4; g.globalAlpha = 1 - k; g.fillRect(q[0] - k * S * (1 + .5 * Math.sin(a)), q[1] - S * (k * .9 - k * k * 1.3) + Math.cos(a) * 5, 5, 3); } g.globalAlpha = 1; };
+    const tag = (at, dx, dy, text, k, col = '#fff') => { if (k <= 0) return; const q = P(...at), small = W < 700, x = q[0] + dx * (small ? .45 : 1), y = q[1] + dy * (small ? .6 : 1); g.globalAlpha = k; g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.5; g.beginPath(); g.moveTo(...q); g.lineTo(x, y); g.stroke(); g.beginPath(); g.arc(q[0], q[1], 4, 0, 7); g.fill(); g.font = `600 ${small ? 14 : 18}px Hanken,sans-serif`; const w = g.measureText(text).width, right = dx >= 0, tx = cl(right ? x + 8 : x - 8 - w, 12, W - w - 12); g.fillStyle = 'rgba(19,14,26,.88)'; g.fillRect(tx - 7, y - 14, w + 14, 28); g.fillStyle = col; g.fillText(text, tx, y + 6); g.globalAlpha = 1; };
+    const LOW = .42, HOT = .8;
+    const draw = t => {
+      const ch = Math.min(3, Math.floor(t)), k = cl((t - ch) * 1.08), wide = W >= 900;
+      const turn = ch < 2 ? 0 : ch === 2 ? ez(seg(k, 0, .3)) : 1 - ez(seg(k, 0, .3)), a = mix(.56 + .1 * Math.sin(t * .8), 1.18, turn), b = mix(.4, .2, turn);
+      ca = Math.cos(a); sa = Math.sin(a); cb = Math.cos(b); sb = Math.sin(b);
+      const room = wide ? W * .56 : W, tall = wide ? H - 120 : H * .4; S = Math.min(room / 11.6, tall / 8.6) * mix(1, 1.12, turn);
+      const mid = [L / 2 + turn * 3.2, 0, 1.15]; OX = OY = 0; const m = P(...mid); OX = (wide ? W * .665 : W * .5) - m[0]; OY = (wide ? H * .5 : H * .29) - m[1];
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      if (ch === 0) {
+        const solid = ez(seg(k, .3, .5)), cx = seg(k, .55, .92) * (L + .01);
+        if (solid) { g.globalAlpha = solid; base(0, L, cx, 0); g.globalAlpha = 1; }
+        wire(.35 + k * 2.2, `rgba(201,182,230,${mix(1, .55, solid)})`);
+        if (cx > 0 && cx < L) cutter(cx, 0, -GD, GW, t);
+        tag([L, 0, -GD / 2], 60, 70, 'Groove', seg(k, .9, 1), GOLD); tag([L, .2, 1.1], 70, -20, 'Stainless steel, next', seg(k, .1, .25) * (1 - seg(k, .5, .55))); tag([L, .2, ZS + 1], 70, -30, 'Aluminum on top', seg(k, .1, .25) * (1 - seg(k, .5, .55)));
+      } else if (ch === 1) {
+        const T = [[0, .13], [.13, .25], [.25, .37], [.54, .67], [.67, .78], [.78, .89]], x = T.map(q => seg(k, ...q) * L), mc = seg(k, .4, .51) * L;
+        base(0, L, 99, x[0]); let now = -1;
+        for (let i = 0; i < 3; i++) if (x[i] > 0) { const o = { joint: LOW, hot: x[i] < L }; if (x[i] < L) now = i; if (mc > 0) { slab(0, mc, i * SH, (i + 1) * SH, STEEL, { milled: true, joint: LOW }); slab(mc, L, i * SH, (i + 1) * SH, STEEL, o); } else slab(0, x[i], i * SH, (i + 1) * SH, STEEL, o); }
+        for (let i = 3; i < 6; i++) if (x[i] > 0) { if (x[i] < L) now = i; slab(0, x[i], ZS + (i - 3) * AH, ZS + (i - 2) * AH, ALU, { milled: true, joint: LOW, hot: x[i] < L }); }
+        if (now >= 0) torch(x[now], now < 3 ? (now + 1) * SH : ZS + (now - 2) * AH);
+        if (mc > 0 && mc < L) cutter(mc, -1.18, 0, .27, t, 2.5);
+        const e = seg(k, .92, 1); tag([L, .1, ZS + 1.1], 95, -50, 'Aluminum', e); tag([L, .5, 1], 95, -36, 'Stainless steel', e); tag([L, 1.6, -.8], 60, 44, 'Low-carbon steel', e);
+      } else if (ch === 2) {
+        const far = 1 - ez(seg(k, .08, .34)), out = ez(seg(k, .12, .4)) * 1.6, X = L - 1.1, pull = seg(k, .55, .76), snap = ez(seg(k, .76, .82)), up = pull * .1 + snap * .62;
+        if (far > 0) { g.globalAlpha = far; base(0, X, 99, 99); wall(0, X, { milled: true, joint: LOW }); g.globalAlpha = 1; }
+        const x0 = X + out, x1 = L + out, trim = mix(1, .42, ez(seg(k, .3, .45))); base(x0, x1, 99, 99, trim); wall(x0, x1, { milled: true, joint: LOW, up });
+        const gr = ez(seg(k, .42, .55)); if (gr) { g.globalAlpha = gr; const jaw = z => { poly([[x0, -1.45, z], [x1 + .15, -1.45, z], [x1 + .15, -1.45, z + .7], [x0, -1.45, z + .7]], '#a87c1c'); poly([[x0, -1.45, z + .7], [x1 + .15, -1.45, z + .7], [x1 + .15, 1.45, z + .7], [x0, 1.45, z + .7]], '#ffd978'); poly([[x1 + .15, -1.45, z], [x1 + .15, 1.45, z], [x1 + .15, 1.45, z + .7], [x1 + .15, -1.45, z + .7]], GOLD); }; jaw(BZ - .1); jaw(ZT - .6 + up); g.globalAlpha = 1; }
+        const p = P(x1, -LOW, ZS), q = P(x1, LOW, ZS); g.strokeStyle = GOLD; g.lineWidth = 4; g.globalAlpha = seg(k, .34, .42); g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); g.globalAlpha = 1;
+        tag([x1, LOW, ZS], 110, -6, snap > .5 ? 'It broke at the joint' : 'A narrow joint', seg(k, .36, .44), GOLD);
+      } else {
+        const back = ez(seg(k, 0, .25)), solid = ez(seg(k, .68, .88)), o = { milled: true, joint: HOT };
+        if (back < 1) { g.globalAlpha = 1 - back; base(L + .5, L + 1.6, 99, 99, .42); wall(L + .5, L + 1.6, { milled: true, joint: LOW, up: .72 }); g.globalAlpha = 1; }
+        g.globalAlpha = back; base(0, L, 99, 99); wall(0, L, o);
+        if (solid < 1) { // simulated heat on a mesh, checked at three points
+          const hx = seg(k, .15, .68) * (L + 5) - 1, n = 32, rows = 14; g.globalAlpha = back * (1 - solid);
+          const tone = d => { const v = Math.exp(-d * .42); return v > .6 ? `rgb(255,${Math.round(mix(150, 235, (v - .6) / .4))},80)` : v > .25 ? `rgb(${Math.round(mix(122, 255, (v - .25) / .35))},${Math.round(mix(31, 150, (v - .25) / .35))},${Math.round(mix(90, 80, (v - .25) / .35))})` : `rgb(${Math.round(mix(28, 122, v * 4))},${Math.round(mix(63, 31, v * 4))},${Math.round(mix(148, 90, v * 4))})`; };
+          for (let j = 0; j < rows; j++) { const z0 = ZT * j / rows, z1 = ZT * (j + 1) / rows, w0 = half(z0 + 1e-4, true, HOT), w1 = half(z1 - 1e-4, true, HOT); for (let i = 0; i < n; i++) { const x0 = L * i / n, x1 = L * (i + 1) / n, dx = x0 - hx; poly([[x0, -w0, z0], [x1, -w0, z0], [x1, -w1, z1], [x0, -w1, z1]], tone(Math.hypot(dx > 0 ? dx * 2 : dx * .55, (ZT - z0) * .9)), 'rgba(255,255,255,.28)', .7); } for (let i = 0; i < 4; i++) { const y0 = -w0 + i * w0 / 2, y1 = y0 + w0 / 2, v0 = -w1 + i * w1 / 2, v1 = v0 + w1 / 2; poly([[L, y0, z0], [L, y1, z0], [L, v1, z1], [L, v0, z1]], tone(Math.hypot(L > hx ? (L - hx) * 2 : (L - hx) * .55, (ZT - z0) * .9)), 'rgba(255,255,255,.28)', .7); } }
+          for (let i = 0; i < n; i++) { const x0 = L * i / n, x1 = L * (i + 1) / n, dx = x0 - hx, w = half(ZT - 1e-4, true, HOT); poly([[x0, -w, ZT], [x1, -w, ZT], [x1, w, ZT], [x0, w, ZT]], tone(Math.abs(dx > 0 ? dx * 2 : dx * .55)), 'rgba(255,255,255,.28)', .7); }
+          [1.6, 4, 6.4].forEach(x => { const q = P(x, -.95, 1.1); g.fillStyle = '#fff'; g.beginPath(); g.arc(q[0], q[1], S * .17, 0, 7); g.fill(); g.fillStyle = '#17121c'; g.beginPath(); g.arc(q[0], q[1], S * .08, 0, 7); g.fill(); });
+          g.globalAlpha = 1; tag([1.6, -.95, 1.1], -20, S * 3.1, 'Check the model against sensors', seg(k, .3, .38) * (1 - seg(k, .66, .72)));
+        }
+        g.globalAlpha = 1; const e = seg(k, .88, .97); if (e) { const p = P(L, -HOT, ZS), q = P(L, HOT, ZS); g.globalAlpha = e; g.strokeStyle = GOLD; g.lineWidth = 4; g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); g.globalAlpha = 1; tag([L, HOT, ZS], 60, 34, 'A wider joint', e, GOLD); }
+      }
+      btns.forEach((x, i) => $('i', x).style.transform = `scaleX(${cl(t - i)})`);
+      if (ch !== +root.dataset.ch) { root.dataset.ch = ch; chs.forEach((x, i) => x.classList.toggle('on', i === ch)); press(btns, btns[ch]); }
+    };
+    let t = 0, goal = 0, id = 0, last = 0, seen = false;
+    const size = () => { const r = c.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1); c.width = W * dpr; c.height = H * dpr; draw(t); };
+    const step = n => { const dt = Math.min(50, n - last) / 1000; last = n; const d = goal - t; t += Math.sign(d) * Math.min(Math.abs(d), Math.max(.0015, Math.min(1.5 * dt, Math.abs(d) * 9 * dt))); draw(t); id = Math.abs(goal - t) > .001 ? requestAnimationFrame(step) : 0; };
+    const run = () => { if (!id) { last = performance.now(); id = requestAnimationFrame(step); } };
+    const read = () => {
+      const r = root.getBoundingClientRect(), off = nav ? nav.offsetHeight : 0; seen = r.bottom > 0 && r.top < innerHeight;
+      goal = cl((off - r.top) / (r.height - pin.offsetHeight)) * 3.999; if (!seen) { t = goal; return; } run();
+    };
+    btns.forEach((b, i) => b.addEventListener('click', () => {
+      if (fixed) { t = i + .97; return draw(t); }
+      const r = root.getBoundingClientRect(); scrollTo({ top: scrollY + r.top - nav.offsetHeight + (i + .96) / 4 * (r.height - pin.offsetHeight), behavior: 'smooth' });
+    }));
+    if (fixed) t = .97; else { addEventListener('scroll', read, { passive: true }); read(); t = goal; }
+    addEventListener('resize', size); size(); if (document.fonts) document.fonts.ready.then(() => draw(t));
+  });
+
   // Hero film
   const film = $('#film'), pause = $('#pause');
   if (film) {
@@ -261,7 +391,7 @@
     box.innerHTML = '<img alt=""><button type="button">Close</button>';
     document.body.append(box);
     const big = $('img', box);
-    zooms.forEach(z => z.addEventListener('click', () => { const i = $('img', z); big.src = i.src; big.alt = i.alt; box.showModal(); }));
+    zooms.forEach(z => z.addEventListener('click', () => { const i = $('img', z); big.src = z.dataset.full || i.src; big.alt = i.alt; box.showModal(); }));
     box.addEventListener('click', e => { if (e.target !== big) box.close(); });
   }
 
